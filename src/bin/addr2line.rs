@@ -7,13 +7,7 @@ use addr2line::{Loader, Location};
 use clap::{Arg, ArgAction, Command};
 use fallible_iterator::FallibleIterator;
 
-fn parse_uint_from_hex_string(string: &str) -> Option<u64> {
-    if string.len() > 2 && string.starts_with("0x") {
-        u64::from_str_radix(&string[2..], 16).ok()
-    } else {
-        u64::from_str_radix(string, 16).ok()
-    }
-}
+fn parse_uint_from_hex_string(string: &str) -> Option<u64> { panic!("STUB: not implemented") }
 
 enum Addrs<'a, R: gimli::Reader> {
     Args(clap::parser::ValuesRef<'a, String>),
@@ -27,63 +21,12 @@ enum Addrs<'a, R: gimli::Reader> {
 impl<'a, R: gimli::Reader> Iterator for Addrs<'a, R> {
     type Item = Option<u64>;
 
-    fn next(&mut self) -> Option<Option<u64>> {
-        let text = match self {
-            Addrs::Args(vals) => vals.next().map(Cow::from)?,
-            // Treat all stdin errors as EOF.
-            Addrs::Stdin(lines) => lines.next()?.ok().map(Cow::from)?,
-            Addrs::All { iter, max } => {
-                for (addr, _len, _loc) in iter {
-                    if addr >= *max {
-                        *max = addr + 1;
-                        return Some(Some(addr));
-                    }
-                }
-                return None;
-            }
-        };
-        Some(parse_uint_from_hex_string(&text))
-    }
+    fn next(&mut self) -> Option<Option<u64>> { panic!("STUB: not implemented") }
 }
 
-fn print_loc(loc: Option<&Location<'_>>, basenames: bool, llvm: bool) {
-    if let Some(loc) = loc {
-        if let Some(ref file) = loc.file.as_ref() {
-            let path = if basenames {
-                Path::new(Path::new(file).file_name().unwrap())
-            } else {
-                Path::new(file)
-            };
-            print!("{}:", path.display());
-        } else {
-            print!("??:");
-        }
-        if llvm {
-            print!("{}:{}", loc.line.unwrap_or(0), loc.column.unwrap_or(0));
-        } else if let Some(line) = loc.line {
-            print!("{}", line);
-        } else {
-            print!("?");
-        }
-        println!();
-    } else if llvm {
-        println!("??:0:0");
-    } else {
-        println!("??:0");
-    }
-}
+fn print_loc(loc: Option<&Location<'_>>, basenames: bool, llvm: bool) { panic!("STUB: not implemented") }
 
-fn print_function(name: Option<&str>, language: Option<gimli::DwLang>, demangle: bool) {
-    if let Some(name) = name {
-        if demangle {
-            print!("{}", addr2line::demangle_auto(Cow::from(name), language));
-        } else {
-            print!("{}", name);
-        }
-    } else {
-        print!("??");
-    }
-}
+fn print_function(name: Option<&str>, language: Option<gimli::DwLang>, demangle: bool) { panic!("STUB: not implemented") }
 
 struct Options<'a> {
     do_functions: bool,
@@ -243,13 +186,12 @@ fn main() {
             }
         }
 
-        // If --section is given, add the section address to probe.
         let probe = probe.and_then(|probe| {
             if let Some(section_range) = section_range {
                 if probe < (section_range.end - section_range.begin) {
                     Some(probe + section_range.begin)
                 } else {
-                    // If addr >= section size, treat it as if no line number information was found.
+                    
                     None
                 }
             } else {
@@ -266,7 +208,7 @@ fn main() {
                     Ok(frames) => frames,
                     Err(e) => {
                         eprintln!("{name}: failed to find frames for 0x{probe:x}: {e}");
-                        // Fallback to symbol lookup to ensure we print something.
+                        
                         return false;
                     }
                 };
@@ -279,7 +221,7 @@ fn main() {
                         Ok(frame) => frame,
                         Err(e) => {
                             eprintln!("{name}: failed to get next frame for 0x{probe:x}: {e}");
-                            // Fallback to symbol lookup if needed to ensure we print something.
+                            
                             return printed_anything;
                         }
                     };
@@ -290,16 +232,14 @@ fn main() {
                     first = false;
 
                     if opts.do_functions {
-                        // Only use the symbol table if this isn't an inlined function.
+                        
                         let symbol = if matches!(frames.peek(), Ok(None)) {
                             ctx.find_symbol(probe)
                         } else {
                             None
                         };
                         if symbol.is_some() {
-                            // Prefer the symbol table over the DWARF name because:
-                            // - the symbol can include a clone suffix
-                            // - llvm may omit the linkage name in the DWARF with -g1
+                            
                             print_function(symbol, None, opts.demangle);
                         } else if let Some(func) = frame.function {
                             print_function(
@@ -358,8 +298,6 @@ fn main() {
             println!();
         }
 
-        // Flush required because caller may wait for response before
-        // writing another address.
         if let Err(e) = std::io::stdout().flush() {
             if e.kind() == std::io::ErrorKind::BrokenPipe {
                 std::process::exit(0);

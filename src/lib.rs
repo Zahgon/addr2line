@@ -1,29 +1,4 @@
-//! `addr2line` provides a cross-platform library for retrieving per-address debug information
-//! from files with DWARF debug information. Given an address, it can return the file name,
-//! line number, and function name associated with that address, as well as the inline call
-//! stack leading to that address.
-//!
-//! At the lowest level, the library uses a [`Context`] to cache parsed information so that
-//! multiple lookups are efficient. To create a `Context`, you first need to open and parse the
-//! file using an object file parser such as [`object`](https://github.com/gimli-rs/object),
-//! create a [`gimli::Dwarf`], and finally call [`Context::from_dwarf`].
-//!
-//! Location information is obtained with [`Context::find_location`] or
-//! [`Context::find_location_range`]. Function information is obtained with
-//! [`Context::find_frames`], which returns a frame for each inline function. Each frame
-//! contains both name and location.
-//!
-//! The library also provides a [`Loader`] which internally memory maps the files,
-//! uses the `object` crate to do the parsing, and creates a `Context`.
-//! The `Context` is not exposed, but the `Loader` provides the same functionality
-//! via [`Loader::find_location`], [`Loader::find_location_range`], and
-//! [`Loader::find_frames`]. The `Loader` also provides [`Loader::find_symbol`]
-//! to use the symbol table instead of DWARF debugging information.
-//! The `Loader` will load Mach-O dSYM files and split DWARF files as needed.
-//!
-//! The crate has a CLI wrapper around the library which provides some of
-//! the functionality of the `addr2line` command line tool distributed with
-//! [GNU binutils](https://sourceware.org/binutils/docs/binutils/addr2line.html).
+
 #![deny(missing_docs)]
 #![no_std]
 
@@ -90,10 +65,6 @@ enum DebugFile {
     Dwo,
 }
 
-/// The state necessary to perform address to line translation.
-///
-/// Constructing a `Context` is somewhat costly, so users should aim to reuse `Context`s
-/// when performing lookups for many addresses in the same executable.
 pub struct Context<R: gimli::Reader> {
     sections: Arc<gimli::Dwarf<R>>,
     units: ResUnits<R>,
@@ -101,9 +72,7 @@ pub struct Context<R: gimli::Reader> {
 }
 
 impl<R: gimli::Reader> Context<R> {
-    /// Construct a new `Context` from DWARF sections.
-    ///
-    /// This method does not support using a supplementary object file.
+    
     #[allow(clippy::too_many_arguments)]
     pub fn from_sections(
         debug_abbrev: gimli::DebugAbbrev<R>,
@@ -117,56 +86,17 @@ impl<R: gimli::Reader> Context<R> {
         debug_str: gimli::DebugStr<R>,
         debug_str_offsets: gimli::DebugStrOffsets<R>,
         default_section: R,
-    ) -> Result<Self, Error> {
-        Self::from_dwarf(gimli::Dwarf {
-            debug_abbrev,
-            debug_addr,
-            debug_aranges,
-            debug_info,
-            debug_line,
-            debug_line_str,
-            debug_macinfo: default_section.clone().into(),
-            debug_macro: default_section.clone().into(),
-            debug_names: default_section.clone().into(),
-            debug_str,
-            debug_str_offsets,
-            debug_types: default_section.clone().into(),
-            locations: gimli::LocationLists::new(
-                default_section.clone().into(),
-                default_section.into(),
-            ),
-            ranges: gimli::RangeLists::new(debug_ranges, debug_rnglists),
-            file_type: gimli::DwarfFileType::Main,
-            sup: None,
-            abbreviations_cache: gimli::AbbreviationsCache::new(),
-        })
-    }
+    ) -> Result<Self, Error> { panic!("STUB: not implemented") }
 
-    /// Construct a new `Context` from an existing [`gimli::Dwarf`] object.
     #[inline]
-    pub fn from_dwarf(sections: gimli::Dwarf<R>) -> Result<Context<R>, Error> {
-        Self::from_arc_dwarf(Arc::new(sections))
-    }
+    pub fn from_dwarf(sections: gimli::Dwarf<R>) -> Result<Context<R>, Error> { panic!("STUB: not implemented") }
 
-    /// Construct a new `Context` from an existing [`gimli::Dwarf`] object.
     #[inline]
-    pub fn from_arc_dwarf(sections: Arc<gimli::Dwarf<R>>) -> Result<Context<R>, Error> {
-        let units = ResUnits::parse(&sections)?;
-        let sup_units = if let Some(sup) = sections.sup.as_ref() {
-            SupUnits::parse(sup)?
-        } else {
-            SupUnits::default()
-        };
-        Ok(Context {
-            sections,
-            units,
-            sup_units,
-        })
-    }
+    pub fn from_arc_dwarf(sections: Arc<gimli::Dwarf<R>>) -> Result<Context<R>, Error> { panic!("STUB: not implemented") }
 }
 
 impl<R: gimli::Reader> Context<R> {
-    /// Find the DWARF unit corresponding to the given virtual memory address.
+    
     pub fn find_dwarf_and_unit(
         &self,
         probe: u64,
@@ -181,7 +111,7 @@ impl<R: gimli::Reader> Context<R> {
                         Ok((Some(_), _)) | Ok((_, Some(_))) => {
                             let (_file, unit) = unit
                                 .dwarf_and_unit(self)
-                                // We've already been through both error cases here to get to this point.
+                                
                                 .unwrap()
                                 .unwrap();
                             Some(unit)
@@ -202,36 +132,14 @@ impl<R: gimli::Reader> Context<R> {
         LoopingLookup::new_complete(None)
     }
 
-    /// Find the source file and line corresponding to the given virtual memory address.
-    pub fn find_location(&self, probe: u64) -> Result<Option<Location<'_>>, Error> {
-        for unit in self.units.find(probe) {
-            if let Some(location) = unit.find_location(probe, &self.sections)? {
-                return Ok(Some(location));
-            }
-        }
-        Ok(None)
-    }
+    pub fn find_location(&self, probe: u64) -> Result<Option<Location<'_>>, Error> { panic!("STUB: not implemented") }
 
-    /// Return source file and lines for a range of addresses. For each location it also
-    /// returns the address and size of the range of the underlying instructions.
     pub fn find_location_range(
         &self,
         probe_low: u64,
         probe_high: u64,
-    ) -> Result<LocationRangeIter<'_, R>, Error> {
-        self.units
-            .find_location_range(probe_low, probe_high, &self.sections)
-    }
+    ) -> Result<LocationRangeIter<'_, R>, Error> { panic!("STUB: not implemented") }
 
-    /// Return an iterator for the function frames corresponding to the given virtual
-    /// memory address.
-    ///
-    /// If the probe address is not for an inline function then only one frame is
-    /// returned.
-    ///
-    /// If the probe address is for an inline function then the first frame corresponds
-    /// to the innermost inline function.  Subsequent frames contain the caller and call
-    /// location, until an non-inline caller is reached.
     pub fn find_frames(
         &self,
         probe: u64,
@@ -268,34 +176,6 @@ impl<R: gimli::Reader> Context<R> {
         }
     }
 
-    /// Preload units for `probe`.
-    ///
-    /// The iterator returns pairs of `SplitDwarfLoad`s containing the
-    /// information needed to locate and load split DWARF for `probe` and
-    /// a matching callback to invoke once that data is available.
-    ///
-    /// If this method is called, and all of the returned closures are invoked,
-    /// addr2line guarantees that any future API call for the address `probe`
-    /// will not require the loading of any split DWARF.
-    ///
-    /// ```no_run
-    ///   # use addr2line::*;
-    ///   # use std::sync::Arc;
-    ///   # let ctx: Context<gimli::EndianSlice<gimli::RunTimeEndian>> = todo!();
-    ///   # let do_split_dwarf_load = |load: SplitDwarfLoad<gimli::EndianSlice<gimli::RunTimeEndian>>| -> Option<Arc<gimli::Dwarf<gimli::EndianSlice<gimli::RunTimeEndian>>>> { None };
-    ///   const ADDRESS: u64 = 0xdeadbeef;
-    ///   ctx.preload_units(ADDRESS).for_each(|(load, callback)| {
-    ///     let dwo = do_split_dwarf_load(load);
-    ///     callback(dwo);
-    ///   });
-    ///
-    ///   let frames_iter = match ctx.find_frames(ADDRESS) {
-    ///     LookupResult::Output(result) => result,
-    ///     LookupResult::Load { .. } => unreachable!("addr2line promised we wouldn't get here"),
-    ///   };
-    ///
-    ///   // ...
-    /// ```
     #[allow(clippy::type_complexity)]
     pub fn preload_units(
         &'_ self,
@@ -316,52 +196,20 @@ impl<R: gimli::Reader> Context<R> {
             })
     }
 
-    /// Initialize all line data structures. This is used for benchmarks.
-    #[doc(hidden)]
-    pub fn parse_lines(&self) -> Result<(), Error> {
-        for unit in self.units.iter() {
-            unit.parse_lines(&self.sections)?;
-        }
-        Ok(())
-    }
+    pub fn parse_lines(&self) -> Result<(), Error> { panic!("STUB: not implemented") }
 
-    /// Initialize all function data structures. This is used for benchmarks.
-    #[doc(hidden)]
-    pub fn parse_functions(&self) -> Result<(), Error> {
-        for unit in self.units.iter() {
-            unit.parse_functions(self).skip_all_loads()?;
-        }
-        Ok(())
-    }
+    pub fn parse_functions(&self) -> Result<(), Error> { panic!("STUB: not implemented") }
 
-    /// Initialize all inlined function data structures. This is used for benchmarks.
-    #[doc(hidden)]
-    pub fn parse_inlined_functions(&self) -> Result<(), Error> {
-        for unit in self.units.iter() {
-            unit.parse_inlined_functions(self).skip_all_loads()?;
-        }
-        Ok(())
-    }
+    pub fn parse_inlined_functions(&self) -> Result<(), Error> { panic!("STUB: not implemented") }
 }
 
 impl<R: gimli::Reader> Context<R> {
-    // Find the unit containing the given offset, and convert the offset into a unit offset.
+    
     fn find_unit(
         &self,
         offset: gimli::DebugInfoOffset<R::Offset>,
         file: DebugFile,
-    ) -> Result<(&gimli::Unit<R>, gimli::UnitOffset<R::Offset>), Error> {
-        let unit = match file {
-            DebugFile::Primary => self.units.find_offset(offset)?,
-            DebugFile::Supplementary => self.sup_units.find_offset(offset)?,
-            DebugFile::Dwo => return Err(gimli::Error::NoEntryAtGivenOffset(offset.0.into_u64())),
-        };
-
-        let unit_offset = offset
-            .to_unit_offset(&unit.header)
-            .ok_or(gimli::Error::NoEntryAtGivenOffset(offset.0.into_u64()))?;
-        Ok((unit, unit_offset))
-    }
+    ) -> Result<(&gimli::Unit<R>, gimli::UnitOffset<R::Offset>), Error> { panic!("STUB: not implemented") }
 }
 
 struct RangeAttributes<R: gimli::Reader> {
@@ -372,14 +220,7 @@ struct RangeAttributes<R: gimli::Reader> {
 }
 
 impl<R: gimli::Reader> Default for RangeAttributes<R> {
-    fn default() -> Self {
-        RangeAttributes {
-            low_pc: None,
-            high_pc: None,
-            size: None,
-            ranges_offset: None,
-        }
-    }
+    fn default() -> Self { panic!("STUB: not implemented") }
 }
 
 impl<R: gimli::Reader> RangeAttributes<R> {
@@ -387,29 +228,7 @@ impl<R: gimli::Reader> RangeAttributes<R> {
         &self,
         unit: gimli::UnitRef<R>,
         mut f: F,
-    ) -> Result<bool, Error> {
-        let mut added_any = false;
-        let mut add_range = |range: gimli::Range| {
-            if range.begin < range.end {
-                f(range);
-                added_any = true
-            }
-        };
-        if let Some(ranges_offset) = self.ranges_offset {
-            let mut range_list = unit.ranges(ranges_offset)?;
-            while let Some(range) = range_list.next()? {
-                add_range(range);
-            }
-        } else if let (Some(begin), Some(end)) = (self.low_pc, self.high_pc) {
-            add_range(gimli::Range { begin, end });
-        } else if let (Some(begin), Some(size)) = (self.low_pc, self.size) {
-            // If `begin` is a -1 tombstone, this will overflow and the check in
-            // `add_range` will ignore it.
-            let end = begin.wrapping_add(size);
-            add_range(gimli::Range { begin, end });
-        }
-        Ok(added_any)
-    }
+    ) -> Result<bool, Error> { panic!("STUB: not implemented") }
 }
 
 #[cfg(test)]
